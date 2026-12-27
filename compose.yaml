@@ -1,0 +1,24 @@
+services:
+  feedback:
+    build: .
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      - OF_PUBLIC_URL
+      - OF_TRUSTED_PROXY
+      - OF_ADMIN_TOKEN
+      - OF_WEBHOOK_URL
+      - OF_WEBHOOK_SECRET
+      - OF_UPLOAD_BUDGET_MB
+    volumes:
+      - feedback-data:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  feedback-data:

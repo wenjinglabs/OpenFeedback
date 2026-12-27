@@ -1,0 +1,151 @@
+// Run after building the app. See CONTRIBUTING.md.
+const { chromium } = require('playwright')
+const assert = require('node:assert/strict')
+const { spawn } = require('node:child_process')
+const http = require('node:http')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
+const { once } = require('node:events')
+const { setTimeout: pause } = require('node:timers/promises')
+
+async function main() {
+  const binary = path.resolve(process.argv[2] || 'openfeedback')
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'openfeedback-test-'))
+  const host = http.createServer()
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined })
+  let child
+  try {
+    host.listen(0, '127.0.0.1')
+    await once(host, 'listening')
+    const widgetOrigin = 'http://127.0.0.1:' + host.address().port
+    const port = http.createServer()
+    port.listen(0, '127.0.0.1')
+    await once(port, 'listening')
+    const addr = '127.0.0.1:' + port.address().port
+    const base = 'http://' + addr
+    port.close()
+    const env = Object.fromEntries(
+      Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith('OF_')),
+    )
+    child = spawn(binary, [], {
+      windowsHide: true,
+      env: { ...env, OF_DATA: dir, OF_ADDR: addr },
+      stdio: 'inherit',
+    })
+    for (let i = 0; i < 60; i++) {
+      if (
+        await fetch(base + '/healthz')
+          .then((r) => r.ok)
+          .catch(() => false)
+      )
+        break
+      await pause(100)
+    }
+    const errors = []
+    const admin = await browser.newPage({ locale: 'zh-CN', viewport: { width: 1360, height: 840 } })
+    const user = await browser.newPage({ locale: 'en-US', viewport: { width: 390, height: 844 } })
+    for (const page of [admin, user]) {
+      page.on('pageerror', (e) => errors.push(e.message))
+      page.setDefaultTimeout(5500)
+    }
+    await admin.goto(base)
+    await admin.fill('#login input', fs.readFileSync(path.join(dir, 'admin-token'), 'utf8').trim())
+    await admin.click('#login button')
+    await admin.click('#add')
+    await admin.fill('#config input[name=name]', 'Test Notes')
+    assert.equal(await admin.inputValue('input[name=slug]'), 'test-notes')
+    await admin.click('#config button')
+    await admin.waitForSelector('#qrrow img')
+    assert.equal(await admin.innerText('#sample'), base + '/p/test-notes')
+    await admin.click('[data-i="1"]')
+    const snippet = await admin.innerText('#sample')
+    await admin.click('#dismiss')
+    host.on('request', (_, res) => {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8')
+      res.end('<!doctype html><title>Widget host</title>' + snippet)
+    })
+    await user.goto(widgetOrigin)
+    assert.equal(user.frames().filter((f) => f.url().startsWith(base)).length, 0)
+    await user.click('button.launch')
+    const frame = user.frameLocator('iframe')
+    await frame.locator('.kinds label').nth(1).click()
+    await frame.locator('#body').fill('Add dark mode\nEspecially on mobile')
+    await frame.locator('#contact').fill('test@example.invalid')
+    await frame
+      .locator('#files')
+      .setInputFiles({
+        name: 'sample.log',
+        mimeType: 'text/plain',
+        buffer: Buffer.from('Diagnostic sample'),
+      })
+    await frame.locator('#feedback .primary').click()
+    const code = await frame.locator('.receipt').innerText()
+    assert.match(code, /^[A-Z2-7]{26}$/)
+    await frame.locator('#view').click()
+    await frame.locator('#follow').waitFor()
+    await admin.click('#sync')
+    await admin.click('.file')
+    assert.equal(await admin.innerText('.log'), 'Diagnostic sample')
+    const download = admin.waitForEvent('download')
+    await admin.click('#download')
+    assert.equal((await download).suggestedFilename(), 'sample.log')
+    await admin.click('#dismiss')
+    await admin.click('#private')
+    await admin.fill('#reply', 'internal only')
+    await admin.click('#public')
+    assert.equal(await admin.inputValue('#reply'), '')
+    await admin.click('#private')
+    assert.equal(await admin.inputValue('#reply'), 'internal only')
+    await admin.click('#send')
+    await admin.waitForSelector('.message.note')
+    await admin.click('#public')
+    await admin.fill('#reply', 'Thanks for sharing')
+    await admin.click('#send')
+    await admin.waitForSelector('.message.admin')
+    await frame.locator('#refresh').click()
+    await frame.locator('.message.admin').waitFor()
+    assert.equal(await frame.locator('.note').count(), 0)
+    assert.ok(!(await frame.locator('body').innerText()).includes('internal only'))
+    await frame.locator('#follow textarea').fill('Thanks!')
+    await frame.locator('#follow button').click()
+    await frame.locator('.message.user').nth(1).waitFor()
+    await user.goto(base + '/track#' + code)
+    await user.waitForSelector('.message.admin')
+    assert.equal(user.url(), base + '/track')
+    await admin.click('#sync')
+    await admin.waitForSelector('.message.user:nth-of-type(4)')
+    assert.equal(await admin.inputValue('#state'), 'new')
+    await admin.selectOption('#state', 'done')
+    await admin.waitForSelector('.properties .done')
+    await admin.click('#info')
+    await admin.waitForSelector('.days')
+    assert.equal(await admin.locator('.totals b').last().innerText(), '1')
+    await admin.click('#dismiss')
+    await admin.setViewportSize({ width: 360, height: 740 })
+    await admin.click('.item')
+    await admin.waitForSelector('#reply')
+    await admin.click('#back')
+    await admin.click('#menu')
+    await admin.click('#logout')
+    await admin.waitForSelector('#login')
+    for (const width of [320, 390, 768, 1200]) {
+      await user.setViewportSize({ width, height: 800 })
+      await user.goto(base + '/p/test-notes?version=2&platform=Android')
+      await user.waitForSelector('#feedback')
+      assert.equal(await user.inputValue('[name=version]'), '2')
+      assert.ok(await user.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+    }
+    assert.deepEqual(errors, [])
+    console.log('Browser checks passed')
+  } finally {
+    await browser.close()
+    host.close()
+    if (child && child.exitCode === null && child.kill()) await once(child, 'exit')
+    fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 })
+  }
+}
+main().catch((err) => {
+  console.error(err)
+  process.exitCode = 1
+})

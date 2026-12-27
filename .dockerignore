@@ -1,0 +1,11 @@
+**
+!*.go
+!go.mod
+!go.sum
+!web/
+!web/*.js
+!web/style.css
+!web/logo.svg
+!web/index.html
+!LICENSE
+!THIRD_PARTY_NOTICES.txt
