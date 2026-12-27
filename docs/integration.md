@@ -98,7 +98,9 @@ curl 'https://feedback.example.com/api/projects/notes/feedback' \
 
 ## Webhook
 
-在服务端设置 `OF_WEBHOOK_URL` 为 HTTPS 地址。推荐同时设置独立高熵的 `OF_WEBHOOK_SECRET`。一个实例中的所有项目共用这个接收地址。每次新建或用户追问都会在同一事务中写入发送队列。未配置时不创建通知。
+推荐使用[内置通知中心](notifications.md)直接添加飞书、企业微信、邮件等渠道。以下为兼容 v0.1.0 保留的独立环境变量接口。
+
+在服务端设置 `OF_WEBHOOK_URL` 为 HTTPS 地址。推荐同时设置独立高熵的 `OF_WEBHOOK_SECRET`。一个实例中的所有项目共用这个接收地址。每次新建或用户追问都会在同一事务中写入发送队列。未配置时不创建此类环境变量通知。
 
 ```json
 {"event":"feedback.created","id":42,"project":"notes","time":1780000000000}

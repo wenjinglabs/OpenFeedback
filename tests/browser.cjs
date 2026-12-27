@@ -72,13 +72,11 @@ async function main() {
     await frame.locator('.kinds label').nth(1).click()
     await frame.locator('#body').fill('Add dark mode\nEspecially on mobile')
     await frame.locator('#contact').fill('test@example.invalid')
-    await frame
-      .locator('#files')
-      .setInputFiles({
-        name: 'sample.log',
-        mimeType: 'text/plain',
-        buffer: Buffer.from('Diagnostic sample'),
-      })
+    await frame.locator('#files').setInputFiles({
+      name: 'sample.log',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('Diagnostic sample'),
+    })
     await frame.locator('#feedback .primary').click()
     const code = await frame.locator('.receipt').innerText()
     assert.match(code, /^[A-Z2-7]{26}$/)
@@ -122,7 +120,65 @@ async function main() {
     await admin.waitForSelector('.days')
     assert.equal(await admin.locator('.totals b').last().innerText(), '1')
     await admin.click('#dismiss')
+    await admin.goto(base + '/?ticket=1')
+    await admin.waitForSelector('#reply')
+    assert.equal(await admin.inputValue('#query'), '#1')
+    assert.equal(await admin.locator('.trail span').last().innerText(), '#1')
+    await admin.click('#notifications')
+    await admin.waitForSelector('.providers')
+    assert.equal(await admin.locator('.provider-card').count(), 8)
+    await admin.click('[data-kind="webhook"]')
+    await admin.fill('#channel-form [name=url]', 'https://127.0.0.1/')
+    await admin.click('#test-channel')
+    await admin.waitForSelector('#test-result.failure')
+    await admin.fill('#channel-form [name=url]', 'https://example.invalid/notifications')
+    await admin.fill('#channel-form [name=name]', 'Sample URL')
+    await admin.uncheck('#channel-form [name=enabled]')
+    await admin.check('[value="feedback.daily"]')
+    await admin.waitForSelector('#daily-hint')
+    await admin.click('#save-channel')
+    await admin.waitForSelector('.destination')
+    assert.ok(!(await admin.content()).includes('example.invalid/notifications'))
+    await admin.click('.edit-channel')
+    assert.equal(await admin.inputValue('#channel-form [name=url]'), '')
+    assert.equal(await admin.isChecked('#channel-form [name=enabled]'), false)
+    await admin.fill('#channel-form [name=name]', 'Edited')
+    await admin.click('#save-channel')
+    await admin.waitForSelector('.test-saved')
+    assert.ok((await admin.innerText('.destination')).includes('Edited'))
+    await admin.click('.edit-channel')
+    admin.once('dialog', (d) => d.accept())
+    await admin.click('#delete-channel')
+    await admin.waitForSelector('.providers')
+    assert.equal(await admin.locator('.destination').count(), 0)
+    await admin.click('[data-kind="smtp"]')
+    await admin.fill('[name=from]', 'openfeedback-demo' + '@qq.com')
+    assert.equal(await admin.inputValue('[name=host]'), 'smtp.qq.com')
+    await admin.click('#go-back')
+    await admin.setViewportSize({ width: 320, height: 740 })
+    for (const kind of [
+      'feishu',
+      'wecom',
+      'dingtalk',
+      'telegram',
+      'smtp',
+      'webhook',
+      'slack',
+      'discord',
+    ]) {
+      await admin.click('[data-kind="' + kind + '"]')
+      await admin.waitForSelector('#channel-form')
+      assert.ok(
+        await admin.locator('#modal').evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+        kind,
+      )
+      await admin.click('#go-back')
+    }
+    await admin.click('#dismiss')
     await admin.setViewportSize({ width: 360, height: 740 })
+    // A notification opens the conversation directly on mobile.
+    await admin.waitForSelector('#reply')
+    await admin.click('#back')
     await admin.click('.item')
     await admin.waitForSelector('#reply')
     await admin.click('#back')

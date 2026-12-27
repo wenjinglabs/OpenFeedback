@@ -15,6 +15,9 @@ import (
 
 // Queue only identifiers. Text, contact details, attachments and receipts stay local.
 func (s *server) enqueue(tx *sql.Tx, id int64, project, event string, now int64) error {
+	if err := queueChannels(tx, id, project, event, now); err != nil {
+		return err
+	}
 	if s.hook == "" {
 		return nil
 	}

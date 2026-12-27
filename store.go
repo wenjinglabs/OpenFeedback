@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -45,7 +46,18 @@ CREATE TABLE IF NOT EXISTS outbox(
  id INTEGER PRIMARY KEY AUTOINCREMENT, ticket INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
  payload BLOB NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL
 );
-PRAGMA user_version=1;`
+CREATE TABLE IF NOT EXISTS channels(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, config BLOB NOT NULL, revision INTEGER NOT NULL,
+ enabled INTEGER NOT NULL, project TEXT NOT NULL, events TEXT NOT NULL, offset INTEGER NOT NULL,
+ last_day TEXT NOT NULL DEFAULT '', last_at INTEGER NOT NULL DEFAULT 0, last_result TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS deliveries(
+ id INTEGER PRIMARY KEY AUTOINCREMENT, channel INTEGER NOT NULL REFERENCES channels(id) ON DELETE CASCADE,
+ ticket INTEGER REFERENCES tickets(id) ON DELETE CASCADE, message INTEGER, event TEXT NOT NULL,
+ created INTEGER NOT NULL, digest TEXT NOT NULL DEFAULT '', attempts INTEGER NOT NULL DEFAULT 0, due INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS delivery_due ON deliveries(channel,due);
+PRAGMA user_version=2;`
 
 func openServer(path, key string) (*server, error) {
 	db, err := sql.Open("sqlite", path)
@@ -55,7 +67,7 @@ func openServer(path, key string) (*server, error) {
 	// A single persistent connection keeps the SQLite PRAGMAs and serializes writers.
 	db.SetMaxOpenConns(1)
 	var version int
-	if err = db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 1 {
+	if err = db.QueryRow("PRAGMA user_version").Scan(&version); err != nil || version > 2 {
 		db.Close()
 		if err != nil {
 			return nil, err
@@ -66,7 +78,12 @@ func openServer(path, key string) (*server, error) {
 		db.Close()
 		return nil, err
 	}
-	return &server{db: db, key: sha256.Sum256([]byte(key)), sessions: make(map[[32]byte]time.Time), limits: make(map[string]bucket), uploads: make(chan struct{}, 4), uploadBudget: 1 << 30}, nil
+	notifications, err := newNotificationService(filepath.Join(filepath.Dir(path), "notify-key"))
+	if err != nil {
+		db.Close()
+		return nil, err
+	}
+	return &server{db: db, notifications: notifications, key: sha256.Sum256([]byte(key)), sessions: make(map[[32]byte]time.Time), limits: make(map[string]bucket), uploads: make(chan struct{}, 4), uploadBudget: 1 << 30}, nil
 }
 
 func length(v string) int { return utf8.RuneCountInString(v) }
@@ -109,7 +126,11 @@ func (s *server) projects(w http.ResponseWriter, r *http.Request) {
 	if handled(w, s.db.QueryRow("SELECT count(*) FROM outbox WHERE attempts>=6").Scan(&failed)) {
 		return
 	}
-	reply(w, 200, obj{"projects": list, "origin": s.origin, "webhook": s.hook != "", "failed": failed})
+	var failedChannels int
+	if handled(w, s.db.QueryRow("SELECT count(*) FROM deliveries WHERE attempts>=6").Scan(&failedChannels)) {
+		return
+	}
+	reply(w, 200, obj{"failedChannels": failedChannels, "projects": list, "origin": s.origin, "webhook": s.hook != "", "failed": failed})
 }
 func (s *server) saveProject(w http.ResponseWriter, r *http.Request) {
 	var p project

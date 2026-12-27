@@ -41,6 +41,11 @@ export const levels = {
   low: t('低优先级', 'Low'),
 }
 const paths = {
+  bell: 'M5 10a7 7 0 1 1 14 0c0 4 1 5 2 7H3c1-2 2-3 2-7M9 20q3 4 6 0',
+  mail: 'M3 5h18v14H3zm0 1 9 7 9-7',
+  bolt: 'M13 2 4 14h7l-1 8 10-13h-8z',
+  hash: 'M10 3 6 21m12-18-4 18M4 9h17M3 15h17',
+  plane: 'M3 11 21 3l-5 18-5-7-8-3zm8 3L21 3',
   bug: 'M8 6V5a4 4 0 0 1 8 0v1M6 10a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v5a6 6 0 0 1-12 0zM12 12v9M3 5l3 4m15-4-3 4M2 13h4m12 0h4M3 21l4-4m14 4-4-4',
   idea: 'M9 18c0-4-4-4-4-9a7 7 0 1 1 14 0c0 5-4 5-4 9zM10 22h4m-4-12 2 2 2-2m-2 2v6',
   other: 'M21 11a9 9 0 0 1-13 8l-5 1 1-5a9 9 0 1 1 17-4ZM8 11h.1m3.9 0h.1m3.9 0h.1',
@@ -133,6 +138,22 @@ export function toast(msg) {
   timer = setTimeout(() => box.classList.remove('show'), 3300)
 }
 const errors = {
+  notifications_paused: t('服务端已暂停通知和测试', 'Notifications are paused by the server'),
+  channel: t('请检查名称和渠道类型', 'Check the name and provider'),
+  endpoint: t(
+    '请粘贴对应平台的完整 HTTPS Webhook 地址',
+    'Paste the full HTTPS webhook URL for this provider',
+  ),
+  events: t('至少选择一种通知事件', 'Choose at least one event'),
+  blocked: t('仅支持公网接收地址', 'Only public destinations are supported'),
+  locked: t('无法解密，请恢复原 notify-key 文件', 'Restore the original notify-key file'),
+  password: t(
+    '修改 SMTP 服务器或账号后，请重新填写授权码',
+    'Re-enter the password after changing SMTP settings',
+  ),
+  telegram: t('请检查 Bot Token 与 Chat ID', 'Check the bot token and chat ID'),
+  smtp: t('请检查邮箱地址、授权码和 SMTP 设置', 'Check addresses, password and SMTP settings'),
+  capacity: t('最多可配置 64 个渠道', 'Maximum of 64 channels'),
   quota: t('附件空间不足，请移除附件后重试', 'Storage full. Remove attachments and try again.'),
   wrong: t('管理密钥不正确', 'Incorrect admin token'),
   auth: t('请重新登录', 'Sign in again'),

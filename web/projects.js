@@ -3,6 +3,7 @@ const dialog = $('#modal')
 export function modal(title, html) {
   if (dialog.contains($('#toast'))) document.body.append($('#toast'))
   if (dialog.open) dialog.close()
+  dialog.classList.remove('notify-modal')
   dialog.innerHTML = `<header class="row"><h2>${title}</h2>${btn('dismiss', 'close', t('关闭', 'Close'))}</header>${html}`
   $('#dismiss').onclick = () => dialog.close()
   dialog.showModal()

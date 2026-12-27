@@ -31,6 +31,17 @@ For custom forms, send JSON to `POST /api/projects/notes/feedback`. Only `text` 
 
 Search reports and versions, filter by project, status, type or priority, add private notes, preview attachments and export a filtered JSON list. The workspace shows seven days of activity. Press **/** to search, **J/K** to move between tickets and **R** to reply. User follow-ups reopen resolved issues. Closed issues do not accept replies from users.
 
-This release serves one administrator on one instance. All projects share that administrator. There is no automatic email delivery. Optional HTTPS webhooks include identifiers only. Set `OF_WEBHOOK_URL` and `OF_WEBHOOK_SECRET` to sign the raw request body with HMAC-SHA256. Receipts are stored as hashes. Message content and uploaded files are stored locally in plaintext. Stop the service and back up the entire `OF_DATA` directory before upgrading.
+### Notifications
+
+Open **Notifications**, choose **Feishu / Lark, WeCom, Email (SMTP), DingTalk, Telegram, Slack, Discord or Webhook**, fill in the destination and click **Send test**. Save when the sample arrives. No client changes or relay service needed.
+
+- Add separate destinations per project or choose all projects. Enable new reports, follow-ups, high-priority changes or a daily digest at 09:00 using the browser’s UTC offset at setup.
+- Chat bots use their incoming webhook URLs. Telegram uses a Bot Token and Chat ID. Use a sender address, recipient and app password for email. Set the SMTP server if it is not detected. Use TLS on 465 or STARTTLS on 587.
+- Each channel retries independently. Notifications omit user text by default. The optional preview includes up to 180 characters and may contain sensitive data. Email alerts are for the configured team, not automatic replies to reporters.
+- Use public HTTPS destinations and certificate-verified SMTP. The original environment webhook remains independent. Do not add the same destination twice.
+
+One administrator manages all projects. Receipt codes are stored as hashes. Report content and files are stored locally in plaintext. Channel settings are encrypted using the **notify-key** file. Stop the service and back up the entire data directory before upgrading. The v0.2.0 database upgrade requires a pre-upgrade backup to roll back. To prevent accidental delivery from a restored copy, set `OF_PAUSE_NOTIFICATIONS=1` before startup.
+
+[Notification guide (中文)](docs/notifications.md)
 
 [Quick start](QUICKSTART.md) · [Integration reference (中文)](docs/integration.md) · [Deployment (中文)](docs/deployment.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Third-party notices](THIRD_PARTY_NOTICES.txt)

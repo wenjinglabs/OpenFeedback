@@ -42,6 +42,8 @@ type server struct {
 	uploads              chan struct{}
 	uploadBudget         int64
 	proxy                netip.Prefix
+	notifications        *notificationService
+	pauseNotifications   bool
 }
 
 func env(k, fallback string) string {
@@ -116,6 +118,7 @@ func main() {
 			log.Fatal("OF_WEBHOOK_URL must be HTTPS")
 		}
 	}
+	s.pauseNotifications = os.Getenv("OF_PAUSE_NOTIFICATIONS") == "1"
 	addr := env("ADDR", "127.0.0.1:8787")
 	listener, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -128,8 +131,11 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go s.expire(ctx)
-	if s.hook != "" {
-		go s.deliver(ctx)
+	if !s.pauseNotifications {
+		go s.runNotifications(ctx)
+		if s.hook != "" {
+			go s.deliver(ctx)
+		}
 	}
 	httpd := &http.Server{Handler: s.routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 45 * time.Second, IdleTimeout: 90 * time.Second, MaxHeaderBytes: 32768}
 	done := make(chan struct{})
@@ -150,7 +156,7 @@ func (s *server) routes() http.Handler {
 	m := http.NewServeMux()
 	files, _ := fs.Sub(assets, "web")
 	// Serve only embedded assets. Never expose the working or data directory.
-	for _, file := range []string{"app.js", "projects.js", "common.js", "form.js", "style.css", "widget.js", "logo.svg"} {
+	for _, file := range []string{"app.js", "projects.js", "notifications.js", "common.js", "form.js", "style.css", "widget.js", "logo.svg"} {
 		m.Handle("GET /"+file, http.FileServerFS(files))
 	}
 	page := func(w http.ResponseWriter, r *http.Request) {
@@ -191,6 +197,11 @@ func (s *server) routes() http.Handler {
 	admin("GET /api/admin/projects", s.projects)
 	admin("GET /api/admin/workspace", s.workspace)
 	admin("POST /api/admin/retry", s.retry)
+	admin("GET /api/admin/channels", s.channels)
+	admin("POST /api/admin/channels", s.configureChannel)
+	admin("POST /api/admin/channels/test", s.configureChannel)
+	admin("DELETE /api/admin/channels/{id}", s.removeChannel)
+	admin("POST /api/admin/channels/{id}/retry", s.retryChannel)
 	admin("POST /api/admin/projects", s.saveProject)
 	admin("PUT /api/admin/projects/{slug}", s.saveProject)
 	admin("GET /api/admin/projects/{slug}/qr", s.qr)

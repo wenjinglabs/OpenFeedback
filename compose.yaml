@@ -7,6 +7,7 @@ services:
       - OF_PUBLIC_URL
       - OF_TRUSTED_PROXY
       - OF_ADMIN_TOKEN
+      - OF_PAUSE_NOTIFICATIONS
       - OF_WEBHOOK_URL
       - OF_WEBHOOK_SECRET
       - OF_UPLOAD_BUDGET_MB

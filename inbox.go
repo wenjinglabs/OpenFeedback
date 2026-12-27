@@ -57,7 +57,10 @@ func (s *server) inbox(w http.ResponseWriter, r *http.Request) {
 			args = append(args, v)
 		}
 	}
-	if term != "" {
+	if exact, err := strconv.ParseInt(strings.TrimPrefix(term, "#"), 10, 64); err == nil && strings.HasPrefix(term, "#") && exact > 0 {
+		where += " AND id=?"
+		args = append(args, exact)
+	} else if term != "" {
 		where += " AND (cast(id as text)=? OR instr(lower(title),lower(?)) OR instr(lower(contact),lower(?)) OR instr(lower(version),lower(?)) OR EXISTS(SELECT 1 FROM messages WHERE ticket=tickets.id AND instr(lower(text),lower(?))))"
 		args = append(args, strings.TrimPrefix(term, "#"), term, term, term, term)
 	}
@@ -119,6 +122,12 @@ func (s *server) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer tx.Rollback()
+	var previous, project string
+	if in.Priority == "high" {
+		if handled(w, tx.QueryRow("SELECT priority,project FROM tickets WHERE id=?", id).Scan(&previous, &project)) {
+			return
+		}
+	}
 	now := time.Now().UnixMilli()
 	res, err := tx.Exec(`UPDATE tickets SET status=coalesce(nullif(?,''),status),priority=coalesce(nullif(?,''),priority),updated=?,revision=revision+1 WHERE id=? AND revision=?`, in.Status, in.Priority, now, id, in.Revision)
 	if handled(w, err) {
@@ -136,6 +145,9 @@ func (s *server) update(w http.ResponseWriter, r *http.Request) {
 		if handled(w, addMessage(tx, id, role, in.Text, now)) {
 			return
 		}
+	}
+	if in.Priority == "high" && previous != "high" && handled(w, queueChannels(tx, id, project, "feedback.high", now)) {
+		return
 	}
 	if !handled(w, tx.Commit()) {
 		reply(w, 200, obj{"ok": true})

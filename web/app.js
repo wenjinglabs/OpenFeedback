@@ -24,6 +24,11 @@ import {
   stamp,
 } from './common.js'
 import { editProject, connect, deleteTicket, modal } from './projects.js'
+import { notificationCenter } from './notifications.js'
+const notificationButton = `<button id="notifications" class="btn ghost">${icon('bell')}${t('通知中心', 'Notifications')}</button>`
+function setupNotifications() {
+  $('#notifications').onclick = (e) => busy(e.currentTarget, () => notificationCenter(projects))
+}
 
 let projects = [],
   origin = '',
@@ -98,8 +103,10 @@ async function load() {
   ]
     .map(([i, v]) => `<div class="step">${icon(i)}${v}</div>`)
     .join('')}
-  <button id="add" class="btn primary">${icon('plus')}${t('创建项目', 'Create project')}</button></div></section></div>`
+  <button id="add" class="btn primary">${icon('plus')}${t('创建项目', 'Create project')}</button>${notificationButton}</div></section></div>`
     $('#logout').onclick = () => busy(null, logout)
+    setupNotifications()
+    $('#notifications').classList.toggle('attention', res.failedChannels > 0)
     $('#add').onclick = () => settings()
     return
   }
@@ -110,7 +117,7 @@ async function load() {
  <div class="cap">${t('收件箱', 'Inbox')}</div><nav id="states"></nav>
  <div class="cap row">${t('我的项目', 'Projects')}${btn('add', 'plus', t('创建项目', 'Create project'))}</div>
  <nav id="projects"></nav>
- <div class="foot"><button id="info">${icon('layers', 16)}${t('工作区', 'Workspace')}${failed ? ' !' : ''}</button>${langBtn()}${btn('logout', 'logout', t('退出', 'Sign out'))}</div>
+ ${notificationButton}<div class="foot"><button id="info">${icon('layers', 16)}${t('工作区', 'Workspace')}${failed ? ' !' : ''}</button>${langBtn()}${btn('logout', 'logout', t('退出', 'Sign out'))}</div>
  </aside>
  <section id="list">
  <header><div class="row"><div class="title">${btn('menu', 'menu', t('菜单', 'Menu'))}<h1 id="title"></h1><span id="total"></span></div>
@@ -137,6 +144,8 @@ async function load() {
   $('#logout').onclick = () => busy(null, logout)
   $('#menu').onclick = () => document.body.classList.add('navopen')
   $('#shade').onclick = () => document.body.classList.remove('navopen')
+  setupNotifications()
+  $('#notifications').classList.toggle('attention', res.failedChannels > 0)
   $('#add').onclick = () => settings()
   $('#connect').onclick = () => integrate()
   $('#info').onclick = (e) => busy(e.currentTarget, info)
@@ -155,7 +164,17 @@ async function load() {
   for (const k of ['kind', 'priority', 'sort'])
     $('#' + k).onchange = (e) => change({ [k]: e.target.value })
   if (filters.kind || filters.priority || filters.sort) $('#filters').hidden = false
-  await refresh(ticket?.id, true)
+  const deepLink = new URL(location.href)
+  const target = deepLink.searchParams.get('ticket')
+  if (/^[1-9][0-9]{0,14}$/.test(target)) {
+    filters.q = '#' + target
+    $('#query').value = filters.q
+    deepLink.searchParams.delete('ticket')
+    history.replaceState(null, '', deepLink.href)
+    await refresh(+target, true)
+    if (ticket?.id === +target) document.body.classList.add('reading')
+    else toast(t('该反馈已删除或不存在', 'Ticket not found'))
+  } else await refresh(ticket?.id, true)
 }
 function integrate(slug = filters.project) {
   connect(projects, slug, origin, settings)
@@ -199,9 +218,9 @@ async function info() {
    .join('')}</div>
  <div><strong>${t('近 7 天收到的反馈', 'New feedback · 7 days')}</strong><div class="days">${days}</div></div>
  <small>${t('附件空间', 'Attachments')} · ${(stats.used / 1048576).toFixed(2)} / ${stats.budget / 1048576} MB</small>
- <p>${projects.length} ${t('个项目', 'projects')} · Webhook ${webhook ? t('已启用', 'enabled') : t('未启用', 'disabled')} ${failed ? failed + t(' 次投递失败', ' failed deliveries') : ''}</p>
+ <p>${projects.length} ${t('个项目', 'projects')} ${webhook ? t(' · 环境变量 Webhook 已启用', ' · Legacy webhook enabled') : ''} ${failed ? failed + t(' 次投递失败', ' failed deliveries') : ''}</p>
  ${webhook && failed ? `<button class="btn" id="retry">${t('重试投递', 'Retry deliveries')}</button>` : ''}
- <p>${t('在服务端设置 OF_WEBHOOK_URL 可接收新反馈与追问通知。', 'Set OF_WEBHOOK_URL on the server to receive submission and follow-up events.')}</p>
+ <button class="btn" id="open-notifications">${icon('bell')}${t('通知中心', 'Notifications')}</button>
  <p>${t('快捷键：/ 搜索，J 和 K 切换反馈，R 回复。', 'Shortcuts · / search, J and K navigate, R reply.')}</p>
  <button class="btn primary" id="manage">${t('接入与项目设置', 'Integration and settings')}</button></div>`,
   )
@@ -211,6 +230,7 @@ async function info() {
         await api('/admin/retry', { body: {} })
         await info()
       })
+  $('#open-notifications').onclick = () => $('#notifications').click()
   $('#manage').onclick = () => integrate()
 }
 function change(next) {

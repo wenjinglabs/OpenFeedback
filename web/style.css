@@ -1676,3 +1676,251 @@ aside nav button.selected span:last-child:not(:empty) {
     padding: 6px 8px;
   }
 }
+
+/* Notification center */
+#notifications.attention::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: #eb4c6a;
+  margin-left: auto;
+}
+aside #notifications {
+  margin: auto 0 10px;
+  padding: 0 12px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+#notifications + .foot {
+  margin-top: 0;
+}
+dialog.notify-modal {
+  width: min(560px, 95vw);
+  scrollbar-width: thin;
+}
+.notify-modal .stack {
+  gap: 16px;
+}
+.notify-modal header {
+  margin-bottom: 16px;
+}
+.notify-banner,
+.provider-help,
+.provider-card,
+.channel-heading,
+.provider-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.notify-banner,
+.provider-help {
+  background: var(--tint);
+  padding: 16px;
+  color: var(--accent);
+  border-radius: 14px;
+}
+.notify-banner b {
+  font-size: 15px;
+}
+.notify-banner p,
+.provider-help p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--sub);
+}
+.notify-banner p {
+  margin-top: 3px;
+}
+.providers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.provider-card,
+.destination {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+}
+.provider-card {
+  font-weight: 600;
+}
+.provider-card:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.provider-card > svg {
+  margin-left: auto;
+  color: var(--muted);
+}
+.provider-icon {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--tint);
+  color: var(--accent);
+  justify-content: center;
+}
+.provider-help {
+  background: var(--soft);
+  padding: 12px;
+}
+.destination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 9px;
+}
+.destination .actions {
+  justify-content: flex-end;
+}
+.channel-heading {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.channel-heading small {
+  display: block;
+  margin-top: 2px;
+}
+.enabled {
+  background: var(--hover);
+  color: var(--sub);
+  border-radius: 8px;
+  font-size: 11px;
+  padding: 2px 7px;
+  white-space: nowrap;
+}
+.enabled.live {
+  background: #0aaf8116;
+  color: #067c5c;
+}
+.test-status {
+  grid-column: 1/-1;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.test-status:empty {
+  display: none;
+}
+.failure,
+#delete-channel {
+  color: #c43552;
+}
+.success {
+  color: #067c5c;
+}
+.dark .enabled.live,
+.dark .success {
+  color: #69dcb2;
+}
+.dark .failure,
+.dark #delete-channel {
+  color: #ffa8bd;
+}
+.notify-hint {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#channel-form {
+  gap: 14px;
+}
+#channel-form label,
+#channel-form legend {
+  font-size: 13px;
+}
+#channel-form .grid2 > * {
+  min-width: 0;
+}
+#channel-form input:not([type='checkbox']),
+#channel-form select {
+  font-weight: 400;
+  padding: 8px 11px;
+  font-size: 14px;
+  margin-top: 5px;
+  line-height: 1.5;
+  height: 40px;
+}
+#channel-form select {
+  font: inherit;
+  font-weight: 400;
+}
+#channel-form .toggle {
+  font-weight: 450;
+  cursor: pointer;
+  gap: 6px;
+}
+#channel-form input[type='checkbox'] {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#channel-form details {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+#channel-form summary span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#channel-form details > label {
+  margin-top: 12px;
+}
+.event-options {
+  gap: 12px;
+}
+#test-result:not(:empty) {
+  padding: 9px 12px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+@media (max-width: 540px) {
+  dialog.notify-modal {
+    padding: 16px;
+  }
+  .notify-modal .provider-card {
+    padding: 10px 9px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  .notify-modal .provider-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .notify-modal .provider-card > svg {
+    width: 13px;
+  }
+  .notify-modal .destination {
+    grid-template-columns: 1fr;
+  }
+  .destination .actions {
+    justify-content: flex-start;
+    grid-row: 3;
+  }
+  .notify-modal .notify-banner {
+    padding: 12px;
+  }
+  #channel-form .grid2:not(:has(button), .event-options) {
+    grid-template-columns: 1fr;
+  }
+  #channel-form input:not([type='checkbox']) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 365px) {
+  .provider-card > svg {
+    display: none;
+  }
+  .event-options {
+    grid-template-columns: 1fr;
+  }
+}
