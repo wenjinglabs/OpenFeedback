@@ -1,16 +1,15 @@
-FROM golang:1.26-alpine AS build
+FROM rust:1.97-alpine AS build
+RUN apk add --no-cache build-base
 WORKDIR /src
-COPY go.mod go.sum ./
-RUN go mod download
-COPY *.go ./
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
 COPY web ./web
-RUN CGO_ENABLED=0 go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w" -o /openfeedback .
+RUN cargo build --locked --release
 
 FROM alpine:3.23
 RUN addgroup -S -g 10001 feedback && adduser -S -D -H -u 10001 -G feedback feedback \
     && mkdir /data && chown feedback:feedback /data
-COPY --from=build /openfeedback /usr/local/bin/openfeedback
-COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=build /src/target/release/openfeedback /usr/local/bin/openfeedback
 COPY LICENSE THIRD_PARTY_NOTICES.txt /usr/share/doc/openfeedback/
 ENV OF_DATA=/data OF_ADDR=0.0.0.0:8787
 EXPOSE 8787

@@ -1,0 +1,42 @@
+[package]
+name = "openfeedback"
+version = "0.3.0"
+edition = "2024"
+license = "MIT"
+description = "Self-hosted software feedback with private replies and built-in notifications"
+repository = "https://github.com/wenjinglabs/OpenFeedback"
+publish = false
+
+[dependencies]
+aes-gcm = "0.10"
+anyhow = "1"
+axum = "0.8"
+base64 = "0.22"
+chrono = { version = "0.4", default-features = false, features = ["std"] }
+data-encoding = "2"
+hmac = "0.12"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+ipnet = "2"
+percent-encoding = "2"
+qrcode = { version = "0.14", default-features = false, features = ["image"] }
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+subtle = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "net", "sync", "signal", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+url = "2"
+webpki-roots = "1"
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 8

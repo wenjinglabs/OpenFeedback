@@ -8,7 +8,7 @@
 
 OpenFeedback 是一款专注于软件反馈的自托管工具。独立开发者可以用同一个收件箱跟进多个软件的问题和建议。用户无需注册，提交后凭一张私密回执就能查询、追问。
 
-**一个可执行文件包含前端、后端和 SQLite。** 无需安装 Node.js、单独的数据库或第三方账号。采用 [MIT 许可](LICENSE)。
+**后端使用 Rust、Axum 和 SQLite。** 前端和 SQLite 已编入同一个可执行文件，运行时无需安装 Rust、Node.js 或数据库服务。采用 [MIT 许可](LICENSE)。
 
 ## 三步试用
 
@@ -16,13 +16,15 @@ OpenFeedback 是一款专注于软件反馈的自托管工具。独立开发者�
 2. 打开 <http://127.0.0.1:8787>，用工作目录中 `data/admin-token` 的内容登录。
 3. 填一个软件名称，点击 **创建并获取链接**。在 **预览表单** 里提交第一条反馈。
 
-也可以从源码启动，需 Go 1.25 或更新版本。
+也可以从源码启动。安装 Rust 稳定版、Cargo 和本机 C 编译工具链后运行以下命令。
 
 ```sh
 git clone https://github.com/wenjinglabs/OpenFeedback.git
 cd OpenFeedback
-go run .
+cargo run --locked
 ```
+
+从 v0.2 升级时，先停服并备份整个数据目录，包含 `notify-key`。沿用原目录启动即可，已有链接、挂件、回执和通知配置继续可用。[升级说明](docs/deployment.md#升级到-v03)
 
 已安装 Docker Compose 的用户可在仓库目录运行 `docker compose up -d --build`，再用 `docker compose exec feedback cat /data/admin-token` 查看密钥。
 

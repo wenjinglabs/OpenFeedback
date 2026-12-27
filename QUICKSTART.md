@@ -9,9 +9,7 @@
 
 默认链接仅本机可用。给其他用户使用前，请部署到独立 HTTPS 域名，设置 `OF_PUBLIC_URL` 并重新启动，再从 **接入反馈** 复制链接或代码。
 
-**升级前请先停服并完整备份。** v0.2.0 会升级数据库，请将 notify-key 和数据库一起保管。验证恢复副本时使用 `OF_PAUSE_NOTIFICATIONS=1` 避免重复推送。
-
-**数据在当前工作目录的 `data` 中。** 更新前先停止服务并备份整个数据目录。若希望从不同目录启动，请将 `OF_DATA` 设为固定的绝对路径。
+**升级前请停服并备份整个 `data` 目录**，包括 `notify-key`。v0.3 使用 Rust、Axum 和内置 SQLite，可直接沿用 v0.2 的数据目录。若从不同工作目录启动，请将 `OF_DATA` 设为原数据目录的绝对路径。验证副本时用 `OF_PAUSE_NOTIFICATIONS=1` 暂停外发。
 
 [部署与备份](https://github.com/wenjinglabs/OpenFeedback/blob/main/docs/deployment.md) · [接入说明](https://github.com/wenjinglabs/OpenFeedback/blob/main/docs/integration.md)
 
@@ -21,7 +19,7 @@ Extract the archive to a writable folder. Run `openfeedback.exe` on Windows or `
 
 Open <http://127.0.0.1:8787> and sign in with the contents of `data/admin-token` in the working directory. Keep that file private. Create a project and preview the form. Send a test report, save the receipt, refresh your inbox and reply.
 
-To receive alerts, choose a destination in **Notifications**, enter its credentials, then **Send test** and save. Keep the notify-key file with the database when backing up.
+To receive alerts, choose a destination in **Notifications**, enter its credentials, then **Send test** and save. Keep `notify-key` with the database when backing up. v0.3 can reuse the entire v0.2 data directory. Set `OF_PAUSE_NOTIFICATIONS=1` to test a restored copy.
 
 The default URL only works on this computer. For other users, set up HTTPS on a dedicated host and set `OF_PUBLIC_URL` before copying the link or widget. Stop the process and back up the entire data directory before upgrading. Set `OF_DATA` to an absolute path if you change working directories.
 

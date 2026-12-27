@@ -5,11 +5,11 @@
 
 ![Inbox with sample data](docs/inbox.png)
 
-Collect bugs and ideas from several apps in one inbox. Users can attach screenshots and logs, then use a private receipt to see replies and follow up without creating an account. One binary includes the UI, HTTP server and SQLite. No Node.js, external database or hosted account required.
+Collect bugs and ideas from several apps in one inbox. Users can attach screenshots and logs, then use a private receipt to see replies and follow up without creating an account. The Rust backend uses Axum and bundled SQLite. The executable includes the UI and requires no separate database, Rust or Node.js installation.
 
 ### Run locally
 
-[Download a release](https://github.com/wenjinglabs/OpenFeedback/releases/latest) and run `openfeedback.exe` or `./openfeedback`. Alternatively clone this repository and run `go run .` with Go 1.25+ or `docker compose up -d --build`.
+[Download a release](https://github.com/wenjinglabs/OpenFeedback/releases/latest) and run `openfeedback.exe` or `./openfeedback`. Alternatively clone this repository and run `cargo run --locked` with stable Rust and a native C toolchain or `docker compose up -d --build`.
 
 Open <http://127.0.0.1:8787/?lang=en>, sign in with the contents of `data/admin-token` and enter a product name. With Compose, read the token using `docker compose exec feedback cat /data/admin-token`. Keep the token private. Use **Preview** to test a report and save the receipt.
 
@@ -40,7 +40,7 @@ Open **Notifications**, choose **Feishu / Lark, WeCom, Email (SMTP), DingTalk, T
 - Each channel retries independently. Notifications omit user text by default. The optional preview includes up to 180 characters and may contain sensitive data. Email alerts are for the configured team, not automatic replies to reporters.
 - Use public HTTPS destinations and certificate-verified SMTP. The original environment webhook remains independent. Do not add the same destination twice.
 
-One administrator manages all projects. Receipt codes are stored as hashes. Report content and files are stored locally in plaintext. Channel settings are encrypted using the **notify-key** file. Stop the service and back up the entire data directory before upgrading. The v0.2.0 database upgrade requires a pre-upgrade backup to roll back. To prevent accidental delivery from a restored copy, set `OF_PAUSE_NOTIFICATIONS=1` before startup.
+One administrator manages all projects. Receipt codes are stored as hashes. Report content and files are stored locally in plaintext. Channel settings are encrypted using the **notify-key** file. Stop the service and back up the entire data directory before upgrading. v0.3 uses the same schema and data files as v0.2. Reuse your data directory and environment, including the notification key. Sign in again after restarting. Upgrades from v0.1 change the schema, so restoring a v0.1 backup is required to return to v0.1. To prevent accidental delivery from a restored copy, set `OF_PAUSE_NOTIFICATIONS=1` before startup.
 
 [Notification guide (中文)](docs/notifications.md)
 

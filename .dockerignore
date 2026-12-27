@@ -1,7 +1,9 @@
 **
-!*.go
-!go.mod
-!go.sum
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/*.rs
+!src/schema.sql
 !web/
 !web/*.js
 !web/style.css
